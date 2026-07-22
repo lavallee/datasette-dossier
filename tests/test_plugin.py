@@ -1,9 +1,20 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 
 import pytest
 from datasette.app import Datasette
+
+
+def test_hero_has_no_decorative_side_border() -> None:
+    css = (
+        Path(__file__).parents[1] / "src" / "datasette_dossier" / "static" / "dossier.css"
+    ).read_text(encoding="utf-8")
+    hero_rule = css.split(".dossier-hero {", 1)[1].split("}", 1)[0]
+
+    assert "border-left" not in hero_rule
+    assert "border-right" not in hero_rule
 
 
 @pytest.mark.asyncio

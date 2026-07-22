@@ -72,7 +72,6 @@ body.dossier-page > .not-footer > .content {
 .dossier-hero {
   background: var(--dossier-surface);
   border: 1px solid var(--dossier-line);
-  border-left: 4px solid var(--dossier-accent);
   border-radius: var(--dossier-radius-lg);
   color: var(--dossier-ink);
   min-height: 0;
@@ -489,7 +488,8 @@ body.dossier-page > .not-footer > .content {
 
 .dossier-error {
   background: var(--dossier-error-soft);
-  border-left: 3px solid var(--dossier-error);
+  border: 1px solid var(--dossier-error);
+  border-radius: var(--dossier-radius);
   color: var(--dossier-error);
   margin-top: var(--dossier-space-3);
   padding: var(--dossier-space-3) var(--dossier-space-4);
