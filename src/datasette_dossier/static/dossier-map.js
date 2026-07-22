@@ -56,6 +56,28 @@ const popupNode = (feature) => {
   return wrapper;
 };
 
+const makeFeatureAccessible = (feature, featureLayer, popup) => {
+  if (!popup) {
+    featureLayer.options.interactive = false;
+    return;
+  }
+  const label = feature.properties?.__dossier_label || "Map feature details";
+  featureLayer.bindPopup(popup);
+  featureLayer.on("add", () => {
+    const element = featureLayer.getElement?.();
+    if (!element || element.dataset.dossierKeyboardReady) return;
+    element.dataset.dossierKeyboardReady = "true";
+    element.setAttribute("aria-label", String(label));
+    element.setAttribute("role", "button");
+    element.setAttribute("tabindex", "0");
+    element.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      featureLayer.openPopup();
+    });
+  });
+};
+
 const addLegend = (leaflet, map, features) => {
   const entries = new Map();
   features.forEach((feature) => {
@@ -108,7 +130,7 @@ const initializeMap = async (container) => {
       pointToLayer: (feature, latlng) => pointMarker(leaflet, feature, latlng),
       onEachFeature: (feature, featureLayer) => {
         const popup = popupNode(feature);
-        if (popup) featureLayer.bindPopup(popup);
+        makeFeatureAccessible(feature, featureLayer, popup);
       },
     }).addTo(map);
     const bounds = layer.getBounds();

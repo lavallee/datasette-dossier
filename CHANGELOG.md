@@ -9,3 +9,7 @@
   configurable legends and basemaps, invalid-row warnings, and table fallback.
 - Link configured columns to related dossiers using safely encoded entity IDs,
   with optional presentation-only helper columns and JSON link metadata.
+- Let dossier pages inherit an instance's `base.html` and semantic design
+  tokens while retaining neutral standalone defaults.
+- Add compact responsive profile navigation and keyboard-accessible map
+  features with visible focus treatment.

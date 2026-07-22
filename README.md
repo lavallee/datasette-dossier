@@ -148,6 +148,31 @@ An unattached database or a query that exceeds Datasette's configured SQL time
 limit becomes a visible unavailable section instead of failing the entire
 dossier. Other SQL errors remain loud configuration failures.
 
+## Host theming
+
+Dossier templates extend the active Datasette `base.html`, so an instance-level
+template can provide its own application shell while stock Datasette remains the
+fallback. The bundled stylesheet uses semantic custom properties and adopts
+matching host tokens when present:
+
+| Dossier role | Host token | Standalone fallback |
+|---|---|---|
+| `--dossier-ink` | `--text` | dark neutral text |
+| `--dossier-muted` | `--text-muted` | secondary neutral text |
+| `--dossier-paper` | `--bg` | pale page background |
+| `--dossier-surface` | `--surface` | white panel |
+| `--dossier-line` | `--border` | neutral border |
+| `--dossier-accent` | `--accent` | green action color |
+| `--dossier-accent-soft` | `--accent-surface` | pale action surface |
+| `--dossier-focus` | `--border-focus` | visible focus ring |
+| `--dossier-font` | `--font-sans` | system sans-serif |
+| `--dossier-mono` | `--font-mono` | system monospace |
+
+Hosts can either define the shared tokens or override any `--dossier-*` role on
+`body.dossier-page`. Structural classes remain domain-neutral. Profile pages use
+a sticky section rail on wide screens and a horizontally scrollable section
+index at narrower widths, without hiding or reordering configured sections.
+
 ## Routes
 
 - `/-/dossier` lists configured dossier types.

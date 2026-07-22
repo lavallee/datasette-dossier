@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 from datasette.app import Datasette
 
@@ -28,6 +30,9 @@ async def test_index_search_profile_and_detail(datasette: Datasette) -> None:
     assert "North District" in profile.text
     assert "View 2 mapped records" in profile.text
     assert "dossier-map.js" in profile.text
+    assert "dossier-section-rail" in profile.text
+    assert "5 sections" in profile.text
+    assert "Canonical identifier" in profile.text
     assert "not attached to the current Datasette instance" in profile.text
     assert detail.status_code == 200
     assert "suppressed" in detail.text
@@ -65,6 +70,55 @@ async def test_unknown_and_injection_shaped_ids_do_not_escape_binding(
     assert missing.status_code == 404
     assert injection.status_code == 404
     assert unknown_section.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_profile_inherits_host_base_template(tmp_path) -> None:
+    database = tmp_path / "things.sqlite"
+    connection = sqlite3.connect(database)
+    connection.executescript(
+        """
+        create table things (thing_id text primary key, name text not null);
+        insert into things values ('thing:1', 'First thing');
+        """
+    )
+    connection.close()
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "base.html").write_text(
+        """
+        {% extends "default:base.html" %}
+        {% block nav %}<div data-host-shell></div>{{ super() }}{% endblock %}
+        """,
+        encoding="utf-8",
+    )
+    datasette = Datasette(
+        [str(database)],
+        metadata={
+            "plugins": {
+                "datasette-dossier": {
+                    "dossiers": {
+                        "things": {
+                            "title": "Things",
+                            "identity": {
+                                "database": "things",
+                                "sql": (
+                                    "select thing_id as id, name as title "
+                                    "from things where thing_id = :id"
+                                ),
+                            },
+                        }
+                    }
+                }
+            }
+        },
+        template_dir=str(templates),
+    )
+
+    response = await datasette.client.get("/-/dossier/things/thing~3A1")
+
+    assert response.status_code == 200
+    assert "data-host-shell" in response.text
 
 
 @pytest.mark.asyncio
