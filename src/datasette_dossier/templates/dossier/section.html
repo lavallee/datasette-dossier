@@ -1,0 +1,18 @@
+{% extends "default:base.html" %}
+{% block title %}{{ section.title }} · {{ identity.title }}{% endblock %}
+{% block body_class %}dossier-page dossier-section-page{% endblock %}
+{% block content %}
+<main class="dossier-shell">
+  <nav class="dossier-back"><a href="{{ profile_url }}">← {{ identity.title }}</a></nav>
+  <header class="dossier-hero dossier-hero-small">
+    <p class="dossier-kicker">{{ dossier.title }} · {{ section.database }}</p>
+    <h1>{{ section.title }}</h1>
+    {% if section.description %}<p>{{ section.description }}</p>{% endif %}
+    <div class="dossier-identity-meta"><code>{{ identity.id }}</code><a href="{{ section.json_url }}">JSON</a>{% if section.browse_url %}<a href="{{ section.browse_url }}">Browse source</a>{% endif %}</div>
+  </header>
+  <section class="dossier-section dossier-section-detail">
+    {% include "dossier/_rows.html" %}
+    {% if section.has_more %}<p class="dossier-notice">Result capped at {{ section.limit }} records.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "default:base.html" %}
+{% block title %}{{ dossier.title }}{% endblock %}
+{% block body_class %}dossier-page dossier-search{% endblock %}
+{% block content %}
+<main class="dossier-shell">
+  <nav class="dossier-back"><a href="{{ index_url }}">← All dossiers</a></nav>
+  <header class="dossier-hero dossier-hero-small">
+    <p class="dossier-kicker">Find an entity</p>
+    <h1>{{ dossier.title }}</h1>
+    {% if dossier.description %}<p>{{ dossier.description }}</p>{% endif %}
+  </header>
+  {% if dossier.search %}
+    <form class="dossier-search-form" method="get">
+      <label for="dossier-query">Search {{ dossier.title|lower }}</label>
+      <div><input class="core" id="dossier-query" name="q" value="{{ term }}" autofocus><button class="core" type="submit">Search</button></div>
+    </form>
+  {% else %}
+    <p>This dossier has no search query. Open a known entity URL directly.</p>
+  {% endif %}
+  {% if term %}
+    <section class="dossier-results" aria-live="polite">
+      <h2>Results for “{{ term }}”</h2>
+      {% for result in results %}
+        <article>
+          <h3><a href="{{ result.url }}">{{ result.title }}</a></h3>
+          {% if result.subtitle %}<p>{{ result.subtitle }}</p>{% endif %}
+          <code>{{ result.id }}</code>
+        </article>
+      {% else %}
+        <p>No matching entities.</p>
+      {% endfor %}
+      {% if has_more %}<p class="dossier-notice">More matches exist; narrow the search.</p>{% endif %}
+    </section>
+  {% endif %}
+</main>
+{% endblock %}

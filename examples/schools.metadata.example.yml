@@ -1,0 +1,35 @@
+plugins:
+  datasette-dossier:
+    dossiers:
+      schools:
+        title: Schools
+        description: Review one school across independently published databases.
+        identity:
+          database: identity
+          sql: |
+            select school_id as id, school_name as title, district_name as subtitle
+            from schools
+            where school_id = :id
+        search:
+          database: identity
+          sql: |
+            select school_id as id, school_name as title, district_name as subtitle
+            from schools
+            where school_name like :query
+            order by school_name
+        sections:
+          - id: enrollment
+            title: Enrollment
+            database: enrollment
+            sql: |
+              select school_year, students, value_state, source_locator
+              from enrollment
+              where school_id = :id
+              order by school_year desc
+            display: table
+            summary_limit: 8
+            detail_limit: 100
+            browse:
+              table: enrollment
+              filters:
+                school_id: id

@@ -1,0 +1,23 @@
+{% extends "default:base.html" %}
+{% block title %}Dossiers{% endblock %}
+{% block body_class %}dossier-page dossier-index{% endblock %}
+{% block content %}
+<main class="dossier-shell">
+  <header class="dossier-hero">
+    <p class="dossier-kicker">Entity views</p>
+    <h1>Dossiers</h1>
+    <p>Choose an entity type to search across its configured databases.</p>
+  </header>
+  <div class="dossier-types">
+    {% for dossier in dossiers %}
+      <article class="dossier-card">
+        <h2><a href="{{ dossier.url }}">{{ dossier.title }}</a></h2>
+        {% if dossier.description %}<p>{{ dossier.description }}</p>{% endif %}
+        <a class="dossier-action" href="{{ dossier.url }}">Open {{ dossier.title|lower }}</a>
+      </article>
+    {% else %}
+      <p>No dossier types are configured.</p>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

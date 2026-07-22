@@ -1,0 +1,53 @@
+[project]
+name = "datasette-dossier"
+version = "0.1.0a0"
+description = "Configuration-driven entity profiles across Datasette databases"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{name = "datasette-dossier contributors"}]
+dependencies = [
+  "datasette>=0.65.2,<1",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Datasette",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Database :: Front-Ends",
+]
+
+[project.urls]
+Homepage = "https://github.com/lavallee/datasette-dossier"
+Issues = "https://github.com/lavallee/datasette-dossier/issues"
+Changelog = "https://github.com/lavallee/datasette-dossier/blob/main/CHANGELOG.md"
+
+[project.entry-points.datasette]
+"datasette-dossier" = "datasette_dossier.plugin"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.4,<10",
+  "pytest-asyncio>=1.1,<2",
+  "ruff>=0.12,<1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datasette_dossier"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

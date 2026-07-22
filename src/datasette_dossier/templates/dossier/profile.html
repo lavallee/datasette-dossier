@@ -1,0 +1,31 @@
+{% extends "default:base.html" %}
+{% block title %}{{ identity.title }} · {{ dossier.title }}{% endblock %}
+{% block body_class %}dossier-page dossier-profile{% endblock %}
+{% block content %}
+<main class="dossier-shell">
+  <nav class="dossier-back"><a href="{{ search_url }}">← Find another {{ dossier.title|lower }}</a></nav>
+  <header class="dossier-hero dossier-identity">
+    <p class="dossier-kicker">{{ dossier.title }}</p>
+    <h1>{{ identity.title }}</h1>
+    {% if identity.subtitle %}<p class="dossier-subtitle">{{ identity.subtitle }}</p>{% endif %}
+    {% if identity.description %}<p>{{ identity.description }}</p>{% endif %}
+    <div class="dossier-identity-meta"><code>{{ identity.id }}</code><a href="{{ json_url }}">JSON</a></div>
+  </header>
+  <nav class="dossier-section-nav" aria-label="Dossier sections">
+    {% for section in sections %}<a href="#{{ section.id }}">{{ section.title }}</a>{% endfor %}
+  </nav>
+  <div class="dossier-sections">
+    {% for section in sections %}
+      <section class="dossier-section" id="{{ section.id }}">
+        <header>
+          <div><p class="dossier-database">{{ section.database }}</p><h2>{{ section.title }}</h2></div>
+          <div class="dossier-section-links"><a href="{{ section.detail_url }}">Open section</a><a href="{{ section.json_url }}">JSON</a>{% if section.browse_url %}<a href="{{ section.browse_url }}">Browse source</a>{% endif %}</div>
+        </header>
+        {% if section.description %}<p>{{ section.description }}</p>{% endif %}
+        {% include "dossier/_rows.html" %}
+        {% if section.has_more %}<p class="dossier-notice">Showing the first {{ section.limit }} records. Open the section for more.</p>{% endif %}
+      </section>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% if section.error %}
+  <p class="dossier-error">{{ section.error }}</p>
+{% elif section.rows %}
+  {% if section.display == "key-value" %}
+    <dl class="dossier-key-values">
+      {% for column in section.columns %}
+        <div><dt>{{ column }}</dt><dd>{{ section.rows[0][column] }}</dd></div>
+      {% endfor %}
+    </dl>
+  {% else %}
+    <div class="dossier-table-wrap">
+      <table class="dossier-table">
+        <thead><tr>{% for column in section.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in section.rows %}
+            <tr>{% for column in section.columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% else %}
+  <p class="dossier-empty">{{ section.empty_message }}</p>
+{% endif %}
