@@ -22,6 +22,10 @@ async def test_index_search_profile_and_detail(datasette: Datasette) -> None:
     assert "suppressed" not in profile.text
     assert "Showing the first 2 records" in profile.text
     assert "facts/enrollment?entity_id__exact=entity%3A1" in profile.text
+    assert "data-dossier-map" in profile.text
+    assert "North District" in profile.text
+    assert "View 2 mapped records" in profile.text
+    assert "dossier-map.js" in profile.text
     assert "not attached to the current Datasette instance" in profile.text
     assert detail.status_code == 200
     assert "suppressed" in detail.text
@@ -37,6 +41,10 @@ async def test_json_routes_are_bounded(datasette: Datasette) -> None:
     assert payload["identity"]["title"] == "North School"
     assert len(payload["sections"][0]["rows"]) == 2
     assert payload["sections"][0]["has_more"] is True
+    map_section = next(section for section in payload["sections"] if section["id"] == "map")
+    assert map_section["map_feature_collection"]["type"] == "FeatureCollection"
+    assert len(map_section["map_feature_collection"]["features"]) == 2
+    assert map_section["map_config"]["height"] == 360
     assert detail.status_code == 200
     assert len(detail.json()["section"]["rows"]) == 3
 
@@ -79,3 +87,23 @@ async def test_database_visibility_is_respected(tmp_path) -> None:
     )
     response = await datasette.client.get("/-/dossier/things/one")
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_invalid_geojson_is_visible_without_breaking_profile(
+    datasette: Datasette,
+) -> None:
+    database = datasette.get_database("facts")
+    await database.execute_write(
+        """
+        insert into map_features values
+            ('entity:1', 'bad:1', 'Broken geometry', 'review',
+             '{"type":"Polygon"}', '#000000', '#ffffff')
+        """
+    )
+    response = await datasette.client.get("/-/dossier/schools/entity~3A1")
+
+    assert response.status_code == 200
+    assert "1 map warning" in response.text
+    assert "Polygon.coordinates must be a list" in response.text
+    assert "View 3 mapped records" in response.text

@@ -14,7 +14,7 @@ stable entity URL
        |
        +-- identity query -> title and context
        |
-       +-- ordered section query -> bounded preview
+       +-- ordered section query -> bounded table, key/value, or map preview
        |                              |
        |                              +-- connected detail screen
        |
@@ -38,10 +38,19 @@ hooks plus public database, permission, template, URL, and response interfaces.
 Datasette 1.0 compatibility will be added to CI and the package constraint only
 after the alpha API and configuration contract settle.
 
+## Map boundary
+
+The optional map display consumes explicit GeoJSON returned by an operator's
+bounded section query. It does not convert database-native spatial blobs,
+discover geometry columns, infer coordinate systems, geocode records, or
+decide what a boundary means. Source and conformance owners must publish the
+geometry and semantic role; the dossier controls only rendering, safe popup
+fields, legend grouping, and fallback access to the selected rows.
+
 ## Deliberate omissions
 
 - No writes, saved annotations, or internal database state.
-- No chart grammar; existing visualization plugins can be composed later.
+- No general chart grammar; existing visualization plugins can be composed later.
 - No automatic schema discovery or guessed joins.
 - No domain-specific value formatting.
 - No unbounded export from a dossier route.

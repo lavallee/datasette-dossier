@@ -26,6 +26,18 @@ class BrowseDefinition:
 
 
 @dataclass(frozen=True)
+class MapDefinition:
+    geometry_column: str
+    label_column: str | None
+    popup_columns: tuple[str, ...]
+    legend_column: str | None
+    tile_layer: str | None
+    tile_attribution: str | None
+    height: int
+    max_zoom: int
+
+
+@dataclass(frozen=True)
 class SectionDefinition:
     id: str
     title: str
@@ -37,6 +49,7 @@ class SectionDefinition:
     detail_limit: int
     empty_message: str
     browse: BrowseDefinition | None
+    map: MapDefinition | None
 
 
 @dataclass(frozen=True)
@@ -90,8 +103,11 @@ def _section(dossier: str, index: int, raw: Any) -> SectionDefinition:
     section_id = _text(data.get("id"), f"{path}.id")
     _slug(section_id, f"{path}.id")
     display = str(data.get("display", "table"))
-    if display not in {"table", "key-value"}:
-        raise DossierConfigError(f"{path}.display must be table or key-value")
+    if display not in {"table", "key-value", "map"}:
+        raise DossierConfigError(f"{path}.display must be table, key-value, or map")
+    map_definition = _map_definition(data.get("map"), path) if display == "map" else None
+    if display != "map" and data.get("map") is not None:
+        raise DossierConfigError(f"{path}.map requires display: map")
     browse_raw = data.get("browse")
     browse = None
     if browse_raw is not None:
@@ -126,6 +142,32 @@ def _section(dossier: str, index: int, raw: Any) -> SectionDefinition:
         detail_limit=_limit(data.get("detail_limit", 250), f"{path}.detail_limit", 2000),
         empty_message=str(data.get("empty_message", "No matching records in this dataset.")),
         browse=browse,
+        map=map_definition,
+    )
+
+
+def _map_definition(raw: Any, section_path: str) -> MapDefinition:
+    path = f"{section_path}.map"
+    data = _mapping({} if raw is None else raw, path)
+    popup_raw = data.get("popup_columns", [])
+    if not _sequence(popup_raw):
+        raise DossierConfigError(f"{path}.popup_columns must be a list")
+    popup_columns = tuple(
+        _text(value, f"{path}.popup_columns[{index}]") for index, value in enumerate(popup_raw)
+    )
+    return MapDefinition(
+        geometry_column=_text(data.get("geometry_column", "geometry"), f"{path}.geometry_column"),
+        label_column=_optional_text(data.get("label_column", "label")),
+        popup_columns=popup_columns,
+        legend_column=_optional_text(data.get("legend_column")),
+        tile_layer=_optional_text(
+            data.get("tile_layer", "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png")
+        ),
+        tile_attribution=_optional_text(
+            data.get("tile_attribution", "© OpenStreetMap contributors")
+        ),
+        height=_limit(data.get("height", 420), f"{path}.height", 900, minimum=180),
+        max_zoom=_limit(data.get("max_zoom", 18), f"{path}.max_zoom", 22),
     )
 
 
@@ -172,7 +214,7 @@ def _slug(value: str, path: str) -> None:
         raise DossierConfigError(f"{path} must match {_SLUG.pattern}")
 
 
-def _limit(raw: Any, path: str, maximum: int) -> int:
-    if isinstance(raw, bool) or not isinstance(raw, int) or not 1 <= raw <= maximum:
-        raise DossierConfigError(f"{path} must be an integer from 1 to {maximum}")
+def _limit(raw: Any, path: str, maximum: int, *, minimum: int = 1) -> int:
+    if isinstance(raw, bool) or not isinstance(raw, int) or not minimum <= raw <= maximum:
+        raise DossierConfigError(f"{path} must be an integer from {minimum} to {maximum}")
     return raw

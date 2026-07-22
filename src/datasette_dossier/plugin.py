@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlencode
 
@@ -122,7 +124,7 @@ async def _section_payload(
         except QueryInterrupted:
             columns, rows, has_more = [], [], False
             error = "This query exceeded Datasette's configured time limit."
-    return {
+    payload = {
         "id": section.id,
         "title": section.title,
         "description": section.description,
@@ -142,6 +144,154 @@ async def _section_payload(
             else None
         ),
     }
+    if section.display == "map" and error is None:
+        payload.update(_map_payload(section, columns, rows))
+        payload["map_script_url"] = datasette.urls.static_plugins(
+            "datasette-dossier", "dossier-map.js"
+        )
+    return payload
+
+
+def _map_payload(
+    section: SectionDefinition,
+    columns: list[str],
+    rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    definition = section.map
+    if definition is None:
+        raise RuntimeError("map display is missing its map definition")
+    if definition.geometry_column not in columns:
+        return {
+            "map_error": (
+                f"Configured geometry column {definition.geometry_column!r} "
+                "is not present in this query."
+            ),
+            "map_warnings": [],
+            "map_feature_collection": {"type": "FeatureCollection", "features": []},
+            "map_table_columns": columns,
+            "map_config": _map_config(definition),
+        }
+
+    features: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    table_columns = [column for column in columns if column != definition.geometry_column]
+    for row_number, row in enumerate(rows, 1):
+        raw_geometry = row.get(definition.geometry_column)
+        if raw_geometry is None or raw_geometry == "":
+            warnings.append(f"Row {row_number} has no geometry and was not mapped.")
+            continue
+        try:
+            candidates = _geojson_features(raw_geometry)
+        except (TypeError, ValueError, json.JSONDecodeError) as exc:
+            warnings.append(f"Row {row_number} has invalid GeoJSON: {exc}")
+            continue
+        row_properties = {
+            column: _json_value(value)
+            for column, value in row.items()
+            if column != definition.geometry_column
+        }
+        for candidate in candidates:
+            feature = dict(candidate)
+            properties = dict(feature.get("properties") or {})
+            properties.update(row_properties)
+            if definition.label_column:
+                properties["__dossier_label"] = _json_value(row.get(definition.label_column))
+            properties["__dossier_popup"] = [
+                {"label": column, "value": _json_value(row.get(column))}
+                for column in definition.popup_columns
+            ]
+            if definition.legend_column:
+                properties["__dossier_legend"] = _json_value(row.get(definition.legend_column))
+            feature["properties"] = properties
+            if "id" not in feature and row.get("feature_id") is not None:
+                feature["id"] = _json_value(row["feature_id"])
+            features.append(feature)
+    return {
+        "map_error": None,
+        "map_warnings": warnings,
+        "map_feature_collection": {"type": "FeatureCollection", "features": features},
+        "map_table_columns": table_columns,
+        "map_config": _map_config(definition),
+    }
+
+
+def _map_config(definition: Any) -> dict[str, Any]:
+    return {
+        "tile_layer": definition.tile_layer,
+        "tile_attribution": definition.tile_attribution,
+        "height": definition.height,
+        "max_zoom": definition.max_zoom,
+        "legend_column": definition.legend_column,
+    }
+
+
+def _geojson_features(raw: Any) -> list[dict[str, Any]]:
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    value = json.loads(raw) if isinstance(raw, str) else raw
+    if not isinstance(value, Mapping):
+        raise TypeError("GeoJSON must be an object")
+    kind = value.get("type")
+    if kind == "FeatureCollection":
+        collection = value.get("features")
+        if not _sequence(collection):
+            raise ValueError("FeatureCollection.features must be a list")
+        return [_geojson_feature(feature) for feature in collection]
+    if kind == "Feature":
+        return [_geojson_feature(value)]
+    _validate_geometry(value)
+    return [{"type": "Feature", "geometry": dict(value), "properties": {}}]
+
+
+def _geojson_feature(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, Mapping) or raw.get("type") != "Feature":
+        raise ValueError("FeatureCollection entries must be Features")
+    geometry = raw.get("geometry")
+    _validate_geometry(geometry)
+    properties = raw.get("properties")
+    if properties is not None and not isinstance(properties, Mapping):
+        raise ValueError("Feature.properties must be an object or null")
+    feature = dict(raw)
+    feature["geometry"] = dict(geometry)
+    return feature
+
+
+def _validate_geometry(raw: Any) -> None:
+    if not isinstance(raw, Mapping):
+        raise ValueError("Feature.geometry must be a GeoJSON object")
+    kind = raw.get("type")
+    coordinate_types = {
+        "Point",
+        "MultiPoint",
+        "LineString",
+        "MultiLineString",
+        "Polygon",
+        "MultiPolygon",
+    }
+    if kind in coordinate_types:
+        if not _sequence(raw.get("coordinates")):
+            raise ValueError(f"{kind}.coordinates must be a list")
+        return
+    if kind == "GeometryCollection":
+        geometries = raw.get("geometries")
+        if not _sequence(geometries):
+            raise ValueError("GeometryCollection.geometries must be a list")
+        for geometry in geometries:
+            _validate_geometry(geometry)
+        return
+    raise ValueError(f"unsupported geometry type {kind!r}")
+
+
+def _sequence(raw: Any) -> bool:
+    return isinstance(raw, Sequence) and not isinstance(raw, (str, bytes, bytearray))
+
+
+def _json_value(value: Any) -> Any:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, bytes):
+        return value.hex()
+    return str(value)
 
 
 async def dossier_index(request: Any, datasette: Any) -> Response:

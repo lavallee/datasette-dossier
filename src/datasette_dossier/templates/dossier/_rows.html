@@ -1,7 +1,47 @@
 {% if section.error %}
   <p class="dossier-error">{{ section.error }}</p>
 {% elif section.rows %}
-  {% if section.display == "key-value" %}
+  {% if section.display == "map" %}
+    {% if section.map_error %}
+      <p class="dossier-error">{{ section.map_error }}</p>
+    {% elif section.map_feature_collection.features %}
+      <link rel="stylesheet" href="{{ datasette_leaflet_css_url }}">
+      <div
+        class="dossier-map"
+        data-dossier-map
+        data-leaflet-url="{{ datasette_leaflet_url }}"
+        style="--dossier-map-height: {{ section.map_config.height }}px"
+        aria-label="{{ section.title }} map"
+      >
+        <div class="dossier-map-canvas"></div>
+        <p class="dossier-map-status" role="status">Loading map…</p>
+        <script type="application/json" class="dossier-map-payload">{{ {"features": section.map_feature_collection, "config": section.map_config}|tojson }}</script>
+      </div>
+      <script type="module" src="{{ section.map_script_url }}"></script>
+      {% if section.map_warnings %}
+        <details class="dossier-map-warnings">
+          <summary>{{ section.map_warnings|length }} map warning{% if section.map_warnings|length != 1 %}s{% endif %}</summary>
+          <ul>{% for warning in section.map_warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+        </details>
+      {% endif %}
+      <details class="dossier-map-records">
+        <summary>View {{ section.rows|length }} mapped record{% if section.rows|length != 1 %}s{% endif %}</summary>
+        <div class="dossier-table-wrap">
+          <table class="dossier-table">
+            <thead><tr>{% for column in section.map_table_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in section.rows %}
+                <tr>{% for column in section.map_table_columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {% else %}
+      <p class="dossier-empty">No valid GeoJSON features were available to map.</p>
+      {% if section.map_warnings %}<ul>{% for warning in section.map_warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+  {% elif section.display == "key-value" %}
     <dl class="dossier-key-values">
       {% for column in section.columns %}
         <div><dt>{{ column }}</dt><dd>{{ section.rows[0][column] }}</dd></div>

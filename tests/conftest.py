@@ -47,6 +47,21 @@ def datasette(tmp_path: Path) -> Datasette:
             setting text
         );
         insert into attributes values ('entity:1', 1998, 'Urban');
+        create table map_features (
+            entity_id text not null,
+            feature_id text not null,
+            label text not null,
+            feature_role text not null,
+            geometry text not null,
+            stroke text,
+            fill text
+        );
+        insert into map_features values
+            ('entity:1', 'district:1', 'North District', 'administrative district',
+             '{"type":"Polygon","coordinates":[[[-74.2,40.0],[-74.0,40.0],[-74.0,40.2],[-74.2,40.2],[-74.2,40.0]]]}',
+             '#176b58', '#dff1ea'),
+            ('entity:1', 'facility:1', 'North School', 'facility',
+             '{"type":"Point","coordinates":[-74.1,40.1]}', '#ffffff', '#b42318');
         """
     )
     connection.close()
@@ -102,6 +117,23 @@ def datasette(tmp_path: Path) -> Datasette:
                                       and :subtitle = 'North District'
                                 """,
                                 "display": "key-value",
+                            },
+                            {
+                                "id": "map",
+                                "title": "Map",
+                                "database": "facts",
+                                "sql": """
+                                    select feature_id, label, feature_role, geometry,
+                                           stroke, fill
+                                    from map_features where entity_id = :id
+                                    order by feature_id
+                                """,
+                                "display": "map",
+                                "map": {
+                                    "popup_columns": ["feature_role"],
+                                    "legend_column": "feature_role",
+                                    "height": 360,
+                                },
                             },
                             {
                                 "id": "unattached",

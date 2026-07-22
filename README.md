@@ -81,12 +81,44 @@ receive `:id`, `:limit`, and every column returned by the identity query. This
 lets an identity query expose bound join parameters such as `district_code` or
 `external_id` without making sections parse a display identifier.
 
-Section displays can be `table` or `key-value`. `summary_limit` controls the
+Section displays can be `table`, `key-value`, or `map`. `summary_limit` controls the
 profile preview; `detail_limit` bounds the connected section screen. The plugin
 always applies an outer safety limit even when configured SQL omits `:limit`.
 `browse.filters` maps source-table columns to identity-query aliases and builds
 a filtered link back to Datasette's normal table view. The shorthand `column`
 form maps one source column to `id`.
+
+Map sections accept GeoJSON geometries, Features, or FeatureCollections from a
+configured query column. Each query row becomes one or more map features, with
+the other selected columns retained as properties and as a collapsed tabular
+fallback. Invalid geometries are skipped with visible row-level warnings rather
+than breaking the dossier.
+
+```yaml
+- id: geography
+  title: Geography
+  database: places
+  sql: |
+    select feature_id, label, feature_role, geometry,
+           stroke, fill, "stroke-width", "fill-opacity", "marker-color"
+    from map_features
+    where entity_id = :id
+  display: map
+  map:
+    geometry_column: geometry
+    label_column: label
+    popup_columns: [feature_role]
+    legend_column: feature_role
+    height: 420
+    max_zoom: 18
+```
+
+The map renderer follows the GeoJSON simplestyle property names `stroke`,
+`stroke-width`, `stroke-opacity`, `stroke-dasharray`, `fill`, `fill-opacity`,
+`marker-color`, and `marker-size`. The tile URL and attribution can be replaced
+or disabled in configuration. Leaflet assets are served locally by the
+`datasette-leaflet` dependency; the default OpenStreetMap basemap still requires
+network access for tiles.
 
 An unattached database or a query that exceeds Datasette's configured SQL time
 limit becomes a visible unavailable section instead of failing the entire
