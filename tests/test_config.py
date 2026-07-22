@@ -105,3 +105,70 @@ def test_rejects_map_options_on_non_map_section() -> None:
 
     with pytest.raises(DossierConfigError, match="requires display: map"):
         load_definitions(datasette)
+
+
+def test_related_dossier_links_are_typed() -> None:
+    datasette = ConfiguredDatasette(
+        {
+            "dossiers": {
+                "people": {
+                    "title": "People",
+                    "identity": {"database": "db", "sql": "select 1"},
+                    "sections": [
+                        {
+                            "id": "organization",
+                            "title": "Organization",
+                            "database": "db",
+                            "sql": "select organization_name, organization_id",
+                            "links": {
+                                "organization_name": {
+                                    "dossier": "organizations",
+                                    "id_column": "organization_id",
+                                }
+                            },
+                            "hidden_columns": ["organization_id"],
+                        }
+                    ],
+                },
+                "organizations": {
+                    "title": "Organizations",
+                    "identity": {"database": "db", "sql": "select 1"},
+                },
+            }
+        }
+    )
+
+    section = load_definitions(datasette)["people"].sections[0]
+    assert section.links[0].column == "organization_name"
+    assert section.links[0].dossier == "organizations"
+    assert section.hidden_columns == ("organization_id",)
+
+
+def test_rejects_unknown_related_dossier() -> None:
+    datasette = ConfiguredDatasette(
+        {
+            "dossiers": {
+                "people": {
+                    "title": "People",
+                    "identity": {"database": "db", "sql": "select 1"},
+                    "sections": [
+                        {
+                            "id": "organization",
+                            "title": "Organization",
+                            "database": "db",
+                            "sql": "select organization_name, organization_id",
+                            "links": {
+                                "organization_name": {
+                                    "dossier": "missing",
+                                    "id_column": "organization_id",
+                                }
+                            },
+                        }
+                    ],
+                }
+            }
+        }
+    )
+
+    with pytest.raises(DossierConfigError, match="unknown dossier missing"):
+        load_definitions(datasette)

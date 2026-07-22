@@ -7,3 +7,5 @@
 - Enforce database visibility and provide direct links back to source tables.
 - Render bounded GeoJSON map sections with local Leaflet assets, safe popups,
   configurable legends and basemaps, invalid-row warnings, and table fallback.
+- Link configured columns to related dossiers using safely encoded entity IDs,
+  with optional presentation-only helper columns and JSON link metadata.

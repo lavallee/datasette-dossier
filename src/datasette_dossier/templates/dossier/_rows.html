@@ -31,7 +31,8 @@
             <thead><tr>{% for column in section.map_table_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
             <tbody>
               {% for row in section.rows %}
-                <tr>{% for column in section.map_table_columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
+                {% set row_index = loop.index0 %}
+                <tr>{% for column in section.map_table_columns %}{% set cell_url = section.cell_links[row_index].get(column) %}<td>{% if cell_url %}<a href="{{ cell_url }}">{{ row[column] }}</a>{% else %}{{ row[column] }}{% endif %}</td>{% endfor %}</tr>
               {% endfor %}
             </tbody>
           </table>
@@ -43,17 +44,19 @@
     {% endif %}
   {% elif section.display == "key-value" %}
     <dl class="dossier-key-values">
-      {% for column in section.columns %}
-        <div><dt>{{ column }}</dt><dd>{{ section.rows[0][column] }}</dd></div>
+      {% for column in section.display_columns %}
+        {% set cell_url = section.cell_links[0].get(column) %}
+        <div><dt>{{ column }}</dt><dd>{% if cell_url %}<a href="{{ cell_url }}">{{ section.rows[0][column] }}</a>{% else %}{{ section.rows[0][column] }}{% endif %}</dd></div>
       {% endfor %}
     </dl>
   {% else %}
     <div class="dossier-table-wrap">
       <table class="dossier-table">
-        <thead><tr>{% for column in section.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+        <thead><tr>{% for column in section.display_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
         <tbody>
           {% for row in section.rows %}
-            <tr>{% for column in section.columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
+            {% set row_index = loop.index0 %}
+            <tr>{% for column in section.display_columns %}{% set cell_url = section.cell_links[row_index].get(column) %}<td>{% if cell_url %}<a href="{{ cell_url }}">{{ row[column] }}</a>{% else %}{{ row[column] }}{% endif %}</td>{% endfor %}</tr>
           {% endfor %}
         </tbody>
       </table>

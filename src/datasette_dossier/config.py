@@ -26,6 +26,13 @@ class BrowseDefinition:
 
 
 @dataclass(frozen=True)
+class DossierLinkDefinition:
+    column: str
+    dossier: str
+    id_column: str
+
+
+@dataclass(frozen=True)
 class MapDefinition:
     geometry_column: str
     label_column: str | None
@@ -50,6 +57,8 @@ class SectionDefinition:
     empty_message: str
     browse: BrowseDefinition | None
     map: MapDefinition | None
+    links: tuple[DossierLinkDefinition, ...]
+    hidden_columns: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -70,7 +79,16 @@ def load_definitions(datasette: Any) -> dict[str, DossierDefinition]:
     dossiers = raw.get("dossiers", {})
     if not isinstance(dossiers, Mapping):
         raise DossierConfigError("dossiers must be an object keyed by route slug")
-    return {str(slug): _dossier(str(slug), value) for slug, value in dossiers.items()}
+    definitions = {str(slug): _dossier(str(slug), value) for slug, value in dossiers.items()}
+    for dossier in definitions.values():
+        for section in dossier.sections:
+            for link in section.links:
+                if link.dossier not in definitions:
+                    raise DossierConfigError(
+                        f"dossiers.{dossier.id}.sections.{section.id}.links.{link.column} "
+                        f"references unknown dossier {link.dossier}"
+                    )
+    return definitions
 
 
 def _dossier(slug: str, raw: Any) -> DossierDefinition:
@@ -108,6 +126,27 @@ def _section(dossier: str, index: int, raw: Any) -> SectionDefinition:
     map_definition = _map_definition(data.get("map"), path) if display == "map" else None
     if display != "map" and data.get("map") is not None:
         raise DossierConfigError(f"{path}.map requires display: map")
+    links_raw = data.get("links", {})
+    links_data = _mapping(links_raw, f"{path}.links")
+    links = tuple(
+        _dossier_link(column, value, f"{path}.links.{column}")
+        for column, value in links_data.items()
+    )
+    hidden_raw = data.get("hidden_columns", [])
+    if not _sequence(hidden_raw):
+        raise DossierConfigError(f"{path}.hidden_columns must be a list")
+    hidden_columns = tuple(
+        _text(value, f"{path}.hidden_columns[{index}]") for index, value in enumerate(hidden_raw)
+    )
+    if len(hidden_columns) != len(set(hidden_columns)):
+        raise DossierConfigError(f"{path}.hidden_columns contains duplicates")
+    linked_columns = {link.column for link in links}
+    hidden_linked_columns = linked_columns.intersection(hidden_columns)
+    if hidden_linked_columns:
+        raise DossierConfigError(
+            f"{path}.hidden_columns cannot hide linked columns: "
+            f"{', '.join(sorted(hidden_linked_columns))}"
+        )
     browse_raw = data.get("browse")
     browse = None
     if browse_raw is not None:
@@ -143,6 +182,19 @@ def _section(dossier: str, index: int, raw: Any) -> SectionDefinition:
         empty_message=str(data.get("empty_message", "No matching records in this dataset.")),
         browse=browse,
         map=map_definition,
+        links=links,
+        hidden_columns=hidden_columns,
+    )
+
+
+def _dossier_link(column: Any, raw: Any, path: str) -> DossierLinkDefinition:
+    data = _mapping(raw, path)
+    dossier = _text(data.get("dossier"), f"{path}.dossier")
+    _slug(dossier, f"{path}.dossier")
+    return DossierLinkDefinition(
+        column=_text(column, f"{path} column"),
+        dossier=dossier,
+        id_column=_text(data.get("id_column"), f"{path}.id_column"),
     )
 
 

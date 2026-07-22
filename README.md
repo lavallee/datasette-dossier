@@ -88,6 +88,30 @@ always applies an outer safety limit even when configured SQL omits `:limit`.
 a filtered link back to Datasette's normal table view. The shorthand `column`
 form maps one source column to `id`.
 
+Sections can link a displayed value to another configured dossier without
+constructing request URLs in SQL. `links` maps the displayed column to a target
+dossier and an ID-bearing query column. Helper columns can be removed from the
+HTML table with `hidden_columns`; raw rows and the resolved internal links
+remain available from the JSON route.
+
+```yaml
+- id: schools
+  title: Schools
+  database: identity
+  sql: |
+    select school_name, school_id
+    from schools
+    where district_id = :id
+  links:
+    school_name:
+      dossier: schools
+      id_column: school_id
+  hidden_columns: [school_id]
+```
+
+Linked dossier names are validated at startup, target identifiers are encoded
+by Datasette's URL rules, and null target identifiers render as unlinked text.
+
 Map sections accept GeoJSON geometries, Features, or FeatureCollections from a
 configured query column. Each query row becomes one or more map features, with
 the other selected columns retained as properties and as a collapsed tabular

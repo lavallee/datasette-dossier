@@ -22,6 +22,8 @@ async def test_index_search_profile_and_detail(datasette: Datasette) -> None:
     assert "suppressed" not in profile.text
     assert "Showing the first 2 records" in profile.text
     assert "facts/enrollment?entity_id__exact=entity%3A1" in profile.text
+    assert 'href="/-/dossier/districts/group~3A1"' in profile.text
+    assert "district_id" not in profile.text
     assert "data-dossier-map" in profile.text
     assert "North District" in profile.text
     assert "View 2 mapped records" in profile.text
@@ -39,8 +41,11 @@ async def test_json_routes_are_bounded(datasette: Datasette) -> None:
     assert profile.status_code == 200
     payload = profile.json()
     assert payload["identity"]["title"] == "North School"
-    assert len(payload["sections"][0]["rows"]) == 2
-    assert payload["sections"][0]["has_more"] is True
+    district_section = payload["sections"][0]
+    assert district_section["display_columns"] == ["district_name"]
+    assert district_section["cell_links"] == [{"district_name": "/-/dossier/districts/group~3A1"}]
+    assert len(payload["sections"][1]["rows"]) == 2
+    assert payload["sections"][1]["has_more"] is True
     map_section = next(section for section in payload["sections"] if section["id"] == "map")
     assert map_section["map_feature_collection"]["type"] == "FeatureCollection"
     assert len(map_section["map_feature_collection"]["features"]) == 2

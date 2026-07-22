@@ -133,6 +133,7 @@ async def _section_payload(
         "empty_message": section.empty_message,
         "error": error,
         "columns": columns,
+        "display_columns": [column for column in columns if column not in section.hidden_columns],
         "rows": rows,
         "has_more": has_more,
         "limit": limit,
@@ -144,12 +145,41 @@ async def _section_payload(
             else None
         ),
     }
+    if error is None:
+        payload["cell_links"] = _cell_links(datasette, section, columns, rows)
+    else:
+        payload["cell_links"] = []
     if section.display == "map" and error is None:
         payload.update(_map_payload(section, columns, rows))
         payload["map_script_url"] = datasette.urls.static_plugins(
             "datasette-dossier", "dossier-map.js"
         )
     return payload
+
+
+def _cell_links(
+    datasette: Any,
+    section: SectionDefinition,
+    columns: list[str],
+    rows: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    for link in section.links:
+        missing = [column for column in (link.column, link.id_column) if column not in columns]
+        if missing:
+            raise RuntimeError(
+                f"dossier link for section {section.id} references missing query "
+                f"column(s): {', '.join(missing)}"
+            )
+    links_by_column = {link.column: link for link in section.links}
+    rendered: list[dict[str, str]] = []
+    for row in rows:
+        row_links: dict[str, str] = {}
+        for column, link in links_by_column.items():
+            target_id = row.get(link.id_column)
+            if target_id is not None and str(target_id) != "":
+                row_links[column] = _path(datasette, link.dossier, str(target_id))
+        rendered.append(row_links)
+    return rendered
 
 
 def _map_payload(
@@ -174,7 +204,11 @@ def _map_payload(
 
     features: list[dict[str, Any]] = []
     warnings: list[str] = []
-    table_columns = [column for column in columns if column != definition.geometry_column]
+    table_columns = [
+        column
+        for column in columns
+        if column != definition.geometry_column and column not in section.hidden_columns
+    ]
     for row_number, row in enumerate(rows, 1):
         raw_geometry = row.get(definition.geometry_column)
         if raw_geometry is None or raw_geometry == "":

@@ -16,12 +16,13 @@ def datasette(tmp_path: Path) -> Datasette:
         create table entities (
             entity_id text primary key,
             name text not null,
-            group_name text not null
+            group_name text not null,
+            group_id text not null
         );
         insert into entities values
-            ('entity:1', 'North School', 'North District'),
-            ('entity:2', 'South School', 'South District'),
-            ('entity:3', 'North Annex', 'North District');
+            ('entity:1', 'North School', 'North District', 'group:1'),
+            ('entity:2', 'South School', 'South District', 'group:2'),
+            ('entity:3', 'North Annex', 'North District', 'group:1');
         """
     )
     connection.close()
@@ -92,6 +93,24 @@ def datasette(tmp_path: Path) -> Datasette:
                         "search_limit": 1,
                         "sections": [
                             {
+                                "id": "district",
+                                "title": "District",
+                                "database": "identity",
+                                "sql": """
+                                    select group_name as district_name,
+                                           group_id as district_id
+                                    from entities where entity_id = :id
+                                """,
+                                "display": "key-value",
+                                "links": {
+                                    "district_name": {
+                                        "dossier": "districts",
+                                        "id_column": "district_id",
+                                    }
+                                },
+                                "hidden_columns": ["district_id"],
+                            },
+                            {
                                 "id": "enrollment",
                                 "title": "Enrollment",
                                 "database": "facts",
@@ -142,7 +161,17 @@ def datasette(tmp_path: Path) -> Datasette:
                                 "sql": "select :id as id",
                             },
                         ],
-                    }
+                    },
+                    "districts": {
+                        "title": "Districts",
+                        "identity": {
+                            "database": "identity",
+                            "sql": """
+                                select group_id as id, group_name as title
+                                from entities where group_id = :id limit 1
+                            """,
+                        },
+                    },
                 }
             }
         }
