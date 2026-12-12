@@ -17,8 +17,10 @@ release.
 
 ## Installation
 
+`datasette-dossier` is not yet published to PyPI. Install directly from GitHub:
+
 ```bash
-datasette install datasette-dossier
+datasette install git+https://github.com/lavallee/datasette-dossier
 ```
 
 For local development:
@@ -27,6 +29,59 @@ For local development:
 uv sync
 uv run datasette --version
 uv run pytest
+```
+
+## Quickstart
+
+Create two tiny SQLite databases and launch Datasette with the bundled [`examples/schools.metadata.example.yml`](examples/schools.metadata.example.yml):
+
+```bash
+python3 - <<'PY'
+import sqlite3
+
+with sqlite3.connect("identity.db") as conn:
+    conn.execute("create table schools (school_id text, school_name text, district_name text)")
+    conn.execute("insert into schools values ('101', 'Columbia High School', 'South Orange-Maplewood')")
+
+with sqlite3.connect("enrollment.db") as conn:
+    conn.execute("create table enrollment (school_id text, school_year text, students int, value_state text, source_locator text)")
+    conn.execute("insert into enrollment values ('101', '2024-25', 1980, 'reported', 'njdoe-2025')")
+PY
+
+uv run datasette identity.db enrollment.db -m examples/schools.metadata.example.yml
+```
+
+Open `http://127.0.0.1:8001/-/dossier/schools/101` for the rendered profile, or request `/-/dossier/schools/101.json` for structured output:
+
+```json
+{
+  "dossier": "schools",
+  "entity_id": "101",
+  "identity": {
+    "id": "101",
+    "title": "Columbia High School",
+    "subtitle": "South Orange-Maplewood"
+  },
+  "sections": [
+    {
+      "id": "enrollment",
+      "title": "Enrollment",
+      "database": "enrollment",
+      "display": "table",
+      "rows": [
+        {
+          "school_year": "2024-25",
+          "students": 1980,
+          "value_state": "reported",
+          "source_locator": "njdoe-2025"
+        }
+      ],
+      "detail_url": "/-/dossier/schools/101/enrollment",
+      "json_url": "/-/dossier/schools/101/enrollment.json",
+      "browse_url": "/enrollment/enrollment?school_id__exact=101"
+    }
+  ]
+}
 ```
 
 ## Configuration
@@ -198,6 +253,16 @@ Dashboard plugins are well suited to charts and parameterized analytical
 layouts. A dossier adds a different primitive: canonical entity lookup,
 identity-first navigation, ordered evidence sections, explicit empty states,
 bounded detail screens, and one stable URL/JSON representation per entity.
+
+## Non-goals
+
+- **Not a BI or charting dashboard:** Use `datasette-dashboards` or a visualization tool when you need ad-hoc charts and cross-filters.
+- **Not a write or CRUD admin UI:** `datasette-dossier` is strictly read-only and never creates tables or mutates data.
+- **Not a row-level access-control layer:** It enforces Datasette's `view-database` permission, not per-row or per-column privacy policies.
+
+## Documentation
+
+See [`docs/design.md`](docs/design.md) for architecture notes and [`CHANGELOG.md`](CHANGELOG.md) for release history.
 
 ## License
 
