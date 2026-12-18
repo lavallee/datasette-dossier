@@ -26,7 +26,7 @@ Issues = "https://github.com/lavallee/datasette-dossier/issues"
 Changelog = "https://github.com/lavallee/datasette-dossier/blob/main/CHANGELOG.md"
 
 [project.entry-points.datasette]
-"datasette-dossier" = "datasette_dossier.plugin"
+"datasette-dossier" = "datasette_dossier"
 
 [dependency-groups]
 dev = [
