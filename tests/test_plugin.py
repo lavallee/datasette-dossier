@@ -48,6 +48,10 @@ async def test_index_search_profile_and_detail(datasette: Datasette) -> None:
     assert detail.status_code == 200
     assert "suppressed" in detail.text
 
+    css = await datasette.client.get("/-/static-plugins/datasette-dossier/dossier.css")
+    assert css.status_code == 200
+    assert ".dossier-hero" in css.text
+
 
 @pytest.mark.asyncio
 async def test_json_routes_are_bounded(datasette: Datasette) -> None:
